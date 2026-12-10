@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react';
+import {createPortal} from 'react-dom';
 import {onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut} from 'firebase/auth';
 import {collection, doc, getDoc, getDocs, query, where, orderBy, setDoc, addDoc, updateDoc, writeBatch, serverTimestamp, increment, Timestamp} from 'firebase/firestore';
 import {auth, db, configured} from './firebase';
@@ -26,7 +27,7 @@ import {topicStats} from './analytics';
 import {Ctx, Trainer, BankAttemptsList, vTitle, fmtDate} from './Olympiad';
 import {TOPIC_NAMES, ALL_ITEMS, EXCLUDED, VARIANTS, STAGE_NAME, itemsOf, maxOf, meta} from './bankdata';
 import {Results, badgesOf} from './Results';
-import {Owl, Hero, Profile, StationMap, StationPage, TopicView, stationOf, OWL, useProfile} from './Expedition';
+import {Owl, Hero, Banner, Profile, StationMap, StationPage, TopicView, stationOf, OWL, useProfile, markSeen} from './Expedition';
 
 const card: any = {border: '1px solid var(--bd)', borderRadius: 14, padding: 14, margin: '10px 0', background: 'var(--card)'};
 const msgOf = (e: any) => (e?.code === 'permission-denied' ? 'Нет доступа, либо срок или число попыток исчерпаны' : e?.message || 'Ошибка');
@@ -69,7 +70,10 @@ function Auth() {
 
 export function Nav({view, set}: any) {
   const it = [['home', '🗺️', 'Карта'], ['trainer', '🏆', 'Тренажёр'], ['results', '📊', 'Результаты'], ['diary', '📓', 'Дневник']];
-  return <nav className="nav" aria-label="Разделы">{it.map(([k, ic, t]) => <button key={k} className={view === k ? 'on' : ''} aria-current={view === k ? 'page' : undefined} onClick={() => set(k)}><b aria-hidden="true">{ic}</b>{t}</button>)}</nav>;
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById('navslot')); }, []);
+  const el = <nav className="nav" aria-label="Разделы">{it.map(([k, ic, t]) => <button key={k} className={view === k ? 'on' : ''} aria-current={view === k ? 'page' : undefined} onClick={() => set(k)}><b aria-hidden="true">{ic}</b>{t}</button>)}</nav>;
+  return slot ? createPortal(el, slot) : el;   // на ноутбуке меню живёт в тёмной панели
 }
 
 function Student({uid, prof, reload}: any) {
@@ -101,12 +105,13 @@ function Student({uid, prof, reload}: any) {
   if (!prof.groupId) return <div style={card}><h2>Присоединиться к группе</h2><input placeholder="Код группы" value={code} onChange={e => setCode(e.target.value)}/><button onClick={join}>Войти в группу</button><div>{err}</div></div>;
   if (w) return <Work a={w} uid={uid} prof={prof} onDone={() => { setW(null); refresh(); }}/>;
   if (view.startsWith('st:')) return shell(<StationPage i={+view.slice(3)} onBack={() => go('home')} onOpen={(id: string) => go('tp:' + id)}/>);
-  if (view.startsWith('tp:')) { const id = view.slice(3); return shell(<><Owl text={OWL[id === 'xylem' ? 'topic' : id] || OWL.topic}/><TopicView id={id} onBack={() => go('st:' + stationOf(id))}/></>); }
+  if (view.startsWith('tp:')) { const id = view.slice(3); markSeen(id); return shell(<><Owl text={OWL[id === 'xylem' ? 'topic' : id] || OWL.topic}/><TopicView id={id} onBack={() => go('st:' + stationOf(id))}/></>); }
   if (showR) return shell(<Results as={as} at={at} ba={ba} analysis={<MyAnalysis stats={topicStats(ba, id => bk[id], at)} note={note}/>} onBack={() => setShowR(false)}/>);
   if (showT) return shell(<Trainer uid={uid} prof={prof} onBack={() => { setShowT(false); refresh(); }}/>);
   if (showD) return shell(<Diary uid={uid} as={as} at={at} onBack={() => setShowD(false)}/>);
   const nErr = Object.values(at.reduce((m: any, t: any) => { if (Array.isArray(t.wrong) && (!m[t.assignmentId] || m[t.assignmentId].n < t.n)) m[t.assignmentId] = t; return m; }, {})).reduce((n: number, t: any) => n + t.wrong.length, 0);
-  return shell(<div><h2><span style={{fontSize: '1.6rem'}}>{pf.av}</span> <span style={{color: pf.col}}>{prof.name}</span>, {prof.cls}</h2>
+  return shell(<div><Banner onGo={() => { const el = document.querySelector('.sect'); el ? el.scrollIntoView({behavior: 'smooth', block: 'start'}) : window.scrollTo(0, 400); }}/>
+    <h2><span style={{fontSize: '1.6rem'}}>{pf.av}</span> <span style={{color: pf.col}}>{prof.name}</span>, {prof.cls}</h2>
     <Owl text={OWL.home}/>
     <div className="card bar"><span>🏅 Значков: {badgesOf(at).filter(b => b.ok).length} из 4</span><button onClick={() => setShowR(true)}>📊 Мои результаты</button></div>
     {as.length > 0 && <h2>Задания от учителя</h2>}

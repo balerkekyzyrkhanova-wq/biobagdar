@@ -77,11 +77,29 @@ export function Owl({text}: {text: string}) {
 }
 
 export function Hero({onOut}: {onOut?: () => void}) {
-  return <header className="hero">
-    <svg className="lf" viewBox="0 0 200 200" aria-hidden="true"><path d="M20 180 C20 80 80 20 180 20 C180 120 120 180 20 180Z" fill="#fff"/><path d="M20 180 L150 50" stroke="#12806f" strokeWidth="4"/></svg>
-    <h1>BioБағдар</h1><p>Биологическая экспедиция · 7 класс</p>
-    {onOut && <button className="out s" onClick={onOut} style={{background: 'rgba(255,255,255,.15)', color: '#fff', borderColor: '#fff', boxShadow: 'none'}}>Выйти</button>}
-    <svg className="w" viewBox="0 0 400 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 C60 0 110 28 200 14 S340 0 400 14 V26 H0Z" fill="var(--bg)"/></svg></header>;
+  return <header className="top">
+    <span className="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 7h10a4 4 0 0 1 4 4v16a4 4 0 0 0-4-4H4z" fill="none" stroke="#F3EFE2" strokeWidth="1.8" strokeLinejoin="round"/><path d="M28 7H18a4 4 0 0 0-4 4v16a4 4 0 0 1 4-4h10z" fill="none" stroke="#F3EFE2" strokeWidth="1.8" strokeLinejoin="round"/><path d="M22 10c3-3 6-3 6-3s0 4-3 6-5 1-5 1 0-2 2-4z" fill="#8FCB9B"/></svg>
+      <i/>BioБағдар</span>
+    <div className="navslot" id="navslot"/>
+    {onOut && <button className="out" onClick={onOut}>Выйти</button>}</header>;
+}
+
+// Отметка «тему открывали» — хранится в браузере ученика
+const SEEN = 'bb_seen';
+export const seenTopics = (): string[] => { try { return JSON.parse(localStorage.getItem(SEEN) || '[]'); } catch { return []; } };
+export const markSeen = (id: string) => { try { const s = new Set(seenTopics()); s.add(id); localStorage.setItem(SEEN, JSON.stringify([...s])); } catch {} };
+
+const Flourish = () => <svg className="fl" viewBox="0 0 170 12" aria-hidden="true"><path d="M2 7c28-7 54 1 83 1s55-8 83-1" fill="none" stroke="var(--g)" strokeWidth="1.3"/><circle cx="85" cy="7.6" r="2" fill="var(--g)"/></svg>;
+
+export function Banner({onGo}: {onGo?: () => void}) {
+  return <section className="hb">
+    <svg className="orn l" viewBox="0 0 150 400" aria-hidden="true"><path d="M75 400C75 300 20 250 20 160S75 40 75 0" fill="none" stroke="var(--g)" strokeWidth="2"/>{[70, 140, 210, 280].map(y => <g key={y}><path d={`M72 ${y}c-26-10-40-2-46 10 18 6 36 2 46-10z`} fill="var(--g)"/><path d={`M78 ${y + 34}c26-10 40-2 46 10-18 6-36 2-46-10z`} fill="var(--g)"/></g>)}</svg>
+    <svg className="orn r" viewBox="0 0 150 400" aria-hidden="true"><path d="M75 400C75 300 20 250 20 160S75 40 75 0" fill="none" stroke="var(--g)" strokeWidth="2"/>{[40, 110, 180, 250, 320].map(y => <g key={y}><circle cx="42" cy={y} r="7" fill="none" stroke="var(--g)" strokeWidth="1.6"/><path d={`M49 ${y}h22`} stroke="var(--g)" strokeWidth="1.6"/></g>)}</svg>
+    <h1>Биологическая<br/>экспедиция</h1>
+    <Flourish/>
+    <p>Пять станций, 22 темы и объёмные модели — от клетки до экосистем Казахстана. Плюс тренажёр районного и областного этапов.</p>
+    {onGo && <button className="cta" onClick={onGo}>Продолжить →</button>}</section>;
 }
 
 export function Profile({prof, setProf}: any) {
@@ -123,9 +141,19 @@ export const STATIONS: {desc: string; topics: TopicDef[]}[] = [
 export const stationOf = (id: string) => STATIONS.findIndex(s => s.topics.some(t => t.id === id));
 
 export function StationMap({onStation, onTrainer}: any) {
-  return <><h2>Карта экспедиции</h2><div className="grid">{STN.map((s, i) => { const st = STATIONS[i]; return <div key={s[1]} className="card st on" style={{'--sc': s[2]} as any}><div className="band"/><div className="ic" aria-hidden="true">{s[0]}</div><b>{s[1]}</b>
-    {st ? <><div className="mu">{st.desc}</div><div className="mu">Тем готово: {st.topics.filter(t => t.ready).length} из {st.topics.length}</div><button onClick={() => onStation(i)}>Открыть станцию</button></>
-      : <><div className="mu">Олимпиадные задания с рисунками и разбором.</div><button onClick={onTrainer}>🏆 Олимпиадный тренажёр</button></>}</div>; })}</div></>;
+  const seen = seenTopics();
+  return <><div className="sect"><h2>Станции</h2></div><div className="grid">{STN.map((s, i) => { const st = STATIONS[i];
+    const tot = st ? st.topics.length : 0, done = st ? st.topics.filter(t => seen.includes(t.id)).length : 0;
+    const pct = tot ? Math.round(done / tot * 100) : 0;
+    return <div key={s[1]} className="card st on" style={{'--sc': s[2]} as any}>
+      <div className="band"><img src={`img/st${i + 1}.jpg`} alt="" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}/><div className="ic" aria-hidden="true">{s[0]}</div></div>
+      <div className="bd"><b>{s[1]}</b>
+        {st ? <><div className="mu">{st.desc}</div>
+          <div className="prg"><div className="tr"><div className="fi" style={{width: pct + '%'}}/></div><span>{pct} %</span></div>
+          <div className="mu" style={{fontSize: '.8rem'}}>Открыто {done} из {tot} тем</div>
+          <button onClick={() => onStation(i)}>Открыть станцию</button></>
+          : <><div className="mu">Олимпиадные задания с рисунками и разбором.</div>
+          <button onClick={onTrainer}>🏆 Олимпиадный тренажёр</button></>}</div></div>; })}</div></>;
 }
 
 export function StationPage({i, onBack, onOpen}: any) {
