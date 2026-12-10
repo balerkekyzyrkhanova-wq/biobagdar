@@ -247,7 +247,7 @@ function BankAdmin() {
 }
 
 function Teacher({uid}: any) {
-  const [gs, setGs] = useState<any[]>([]), [as, setAs] = useState<any[]>([]), [at, setAt] = useState<any[]>([]), [name, setName] = useState(''), [f, setF] = useState<any>({groupId: '', topicId: 'xylem', due: '', mode: 'training', tries: 2}), [cm, setCm] = useState<any>({}), [msg, setMsg] = useState(''), [det, setDet] = useState<any>({});
+  const [gs, setGs] = useState<any[]>([]), [as, setAs] = useState<any[]>([]), [at, setAt] = useState<any[]>([]), [name, setName] = useState(''), [f, setF] = useState<any>({groupId: '', topicId: 'xylem', due: '', mode: 'training', tries: 2}), [cm, setCm] = useState<any>({}), [msg, setMsg] = useState(''), [det, setDet] = useState<any>({}), [tpOpen, setTpOpen] = useState(false), [kst, setKst] = useState<any>(null);
   const toggle = async (t: any) => {
     if (det[t.id]) { const d = {...det}; delete d[t.id]; return setDet(d); }
     try {
@@ -265,6 +265,13 @@ function Teacher({uid}: any) {
   useEffect(() => { refresh(); }, []);
   const act = async (fn: () => Promise<any>, ok: string) => { setMsg(''); try { await fn(); setMsg(ok); refresh(); } catch (e) { setMsg(msgOf(e)); } };
   const SETS: any = {xylem, cell, animals, human, eco: ecokz, photo, ecofact, success, redbook, nerve, reflex, sleep, chem, dna, micro, plantresp, plantrepro, animresp, animmove};
+  // Сводка по ключам: сколько заданий темы загружено и сколько ещё не подтверждено
+  const keyStat = async () => {
+    const s: any = {}; (await getDocs(collection(db, 'keys'))).docs.forEach(k => {
+      const t = k.data().topicId; if (!t) return; s[t] = s[t] || {n: 0, wait: 0}; s[t].n++; if (k.data().confirmed !== true) s[t].wait++; });
+    setKst(s);
+  };
+  const openTopics = () => { const v = !tpOpen; setTpOpen(v); if (v && !kst) keyStat().catch(e => setMsg(msgOf(e))); };
   const seed = async (tp: string) => {
     const have = await getDocs(query(collection(db, 'keys'), where('topicId', '==', tp))); const ex = new Set(have.docs.map(d => d.id));
     const b = writeBatch(db);
@@ -295,9 +302,18 @@ function Teacher({uid}: any) {
     if (retry) await updateDoc(doc(db, 'assignments', t.assignmentId), {tries: increment(1)});
   };
   return <div><h2>Кабинет учителя</h2><div><b>{msg}</b></div>
-    <div style={card}><b>Темы для назначения группе</b>
-      {Object.keys(SETS).map(tp => <div key={tp} style={{marginTop: 8}}>{TOPIC_NAMES[tp]} ({SETS[tp].length} заданий)<div><button onClick={() => act(() => seed(tp), 'Задания загружены: ' + TOPIC_NAMES[tp])}>Загрузить задания</button> <button className="s" onClick={() => { if (confirm('Подтвердить ключи всех заданий этой темы? Ключи составлены Claude, делайте это после проверки.')) act(() => confirmTopic(tp), 'Ключи подтверждены: ' + TOPIC_NAMES[tp]); }}>Подтвердить ключи темы</button></div></div>)}
-      <div className="mu">Ключи всех тем, кроме «Ксилема и флоэма», составлены Claude и пока не подтверждены: в контрольном режиме тему можно назначить только после подтверждения.</div></div>
+    <div style={card}>
+      <div className="bar"><b>Темы для назначения группе</b>
+        <button className="s xs" onClick={openTopics}>{tpOpen ? 'Свернуть' : `Открыть · ${Object.keys(SETS).length} тем`}</button></div>
+      {!tpOpen && <div className="mu">Загрузка заданий темы и подтверждение ключей.</div>}
+      {tpOpen && <><div className="sc"><table className="tpt"><thead><tr><th>Тема</th><th>Заданий</th><th>Ключи</th><th/></tr></thead><tbody>
+        {Object.keys(SETS).map(tp => { const s = kst?.[tp];
+          return <tr key={tp}><td>{TOPIC_NAMES[tp]}</td><td>{SETS[tp].length}</td>
+            <td>{!kst ? '…' : !s ? <span className="tag">не загружены</span> : s.wait ? <span className="tag w">{s.wait} без подтв.</span> : <span className="tag ok">подтверждены</span>}</td>
+            <td className="ac"><button className="xs" onClick={() => act(async () => { await seed(tp); await keyStat(); }, 'Задания загружены: ' + TOPIC_NAMES[tp])}>Загрузить</button>
+              <button className="s xs" onClick={() => { if (confirm('Подтвердить ключи всех заданий этой темы? Ключи составлены Claude, делайте это после проверки.')) act(async () => { await confirmTopic(tp); await keyStat(); }, 'Ключи подтверждены: ' + TOPIC_NAMES[tp]); }}>Ключи ✓</button></td></tr>; })}
+      </tbody></table></div>
+      <div className="mu">Ключи всех тем, кроме «Ксилема и флоэма», составлены Claude: в контрольном режиме тему можно назначить только после подтверждения.</div></>}</div>
     <BankAdmin/>
     <BankResults/>
     <TeacherAnalytics uid={uid}/>
