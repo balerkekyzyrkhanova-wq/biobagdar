@@ -88,7 +88,7 @@ export function BankAttemptsList({list, qsOf, keyOfFor, empty}: any) {
   const [open, setOpen] = useState('');
   if (!list.length) return <div className="mu">{empty || 'Решённых вариантов пока нет.'}</div>;
   return <div>{list.map((t: any) => { const qs = qsOf(t.stage, t.variant); const pct = t.max ? Math.round(t.score / t.max * 100) : 0;
-    return <div key={t.id} style={{...card, margin: '6px 0'}}><div className="bar"><div>{t.studentName && <b>{t.studentName} · </b>}{vTitle(t.stage, t.variant)}<div className="mu">{fmtDate(t.createdAt)}{t.durationSec ? ` · ${Math.round(t.durationSec / 60)} мин` : ''}</div></div>
+    return <div key={t.id} style={{...card, margin: '6px 0'}}><div className="bar"><div>{t.studentName && <b>{t.studentName} · </b>}{vTitle(t.stage, t.variant)}{t.durationSec ? <div className="mu">{Math.round(t.durationSec / 60)} мин</div> : null}</div>
       <div><b style={{fontSize: '1.2rem'}}>{t.score}/{t.max}</b> <span className="tag">{pct} %</span></div></div>
       <button className="s" onClick={() => setOpen(open === t.id ? '' : t.id)}>{open === t.id ? 'Скрыть разбор' : 'Разбор'}</button>
       {open === t.id && (qs.length ? <Review qs={qs} answers={t.answers} keyOf={keyOfFor(t)}/> : <div className="mu">Разбор доступен, когда вариант подтверждён учителем.</div>)}</div>; })}</div>;
