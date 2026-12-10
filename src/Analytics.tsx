@@ -88,7 +88,8 @@ export function TeacherAnalytics({uid}: {uid: string}) {
   const per = Object.keys(ids).map(id => { const st = topicStats(bank.filter(t => t.studentId === id), keyAns, xyl.filter(t => t.studentId === id)); return {id, name: ids[id], st, ov: overall(st)}; }).sort((a, b) => a.name.localeCompare(b.name));
   const cls = topicStats(bank, keyAns, xyl);
   const cur = per.find(p => p.id === sel);
-  return <div style={card}><b>🧭 Анализ по темам</b> <button onClick={() => setOpen(!open)}>{open ? 'Свернуть' : 'Открыть'}</button>
+  return <div style={card}><div className="bar"><b>🧭 Анализ по темам</b>
+    <button className="s xs" onClick={() => setOpen(!open)}>{open ? 'Свернуть' : 'Открыть'}</button></div>
     {open && <>{err && <div style={{color: '#c2410c'}}>{err}</div>}<button className="s" onClick={load}>Обновить</button>
       {!ready ? <div className="mu">Загрузка данных…</div> : <><h3>Класс в целом</h3><Bars stats={cls}/>
       <h3>Ученики</h3>{!per.length && <div className="mu">Пока нет сданных вариантов.</div>}

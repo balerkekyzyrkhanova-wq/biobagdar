@@ -223,7 +223,8 @@ function BankAdmin() {
   const nVar = items.filter(q => keys[q.id] && !keys[q.id].confirmed).length;
   const nMatch = all.filter(q => q.official !== undefined && keys[q.id] && !keys[q.id].confirmed).length;
   const nOk = Object.values(keys).filter((k: any) => k.confirmed).length;
-  return <div style={card}><b>🏆 Банк олимпиады</b> · загружено {Object.keys(keys).length} из {all.length}, подтверждено учителем: {nOk} <button onClick={() => setOpen(!open)}>{open ? 'Свернуть' : 'Открыть'}</button>
+  return <div style={card}><div className="bar"><div><b>🏆 Банк олимпиады</b> <span className="mu">· загружено {Object.keys(keys).length} из {all.length}, подтверждено: {nOk}</span></div>
+    <button className="s xs" onClick={() => setOpen(!open)}>{open ? 'Свернуть' : 'Открыть'}</button></div>
     {msg && <div style={{position: 'sticky', top: 0, zIndex: 5, background: '#fffbe6', border: '1px solid #e5c200', borderRadius: 8, padding: 8, margin: '6px 0'}}><b>{msg}</b>{msg.startsWith('Нет доступа') && <div>Скорее всего, не загружены новые правила Firebase: в папке проекта выполните <code>npx firebase-tools deploy --only firestore --project biobagdar</code></div>}</div>}
     {open && <>
       <div style={{background: '#fff7ed', padding: 8, borderRadius: 8, margin: '8px 0'}}>Варианты 1 — образцы олимпиады «Дарын» 2025 (не авторские); ключи из загруженных вами файлов ответов. Варианты 2 и 3 составлены Claude: их ключи — <b>черновики, не официальные</b>. Проверьте каждое задание и ключ, при необходимости измените ответ и подтвердите. Ученик видит вариант в тренажёре, только когда подтверждены все его задания; подтверждённые ключи открыты ученикам для самопроверки.</div>
@@ -301,7 +302,38 @@ function Teacher({uid}: any) {
     await updateDoc(doc(db, 'attempts', t.id), {score, max: ks.size, wrong, status: retry ? 'На доработке' : 'Проверено'});
     if (retry) await updateDoc(doc(db, 'assignments', t.assignmentId), {tries: increment(1)});
   };
-  return <div><h2>Кабинет учителя</h2><div><b>{msg}</b></div>
+  return <div><h2>Кабинет учителя</h2>
+    {msg && <div className="note">{msg}</div>}
+    <div style={card}>
+      <div className="frm">
+        <label className="fl" style={{flex: '1 1 200px', maxWidth: 300}}>Новая группа
+          <input placeholder="Например, 7Ә" value={name} onChange={e => setName(e.target.value)}/></label>
+        <button onClick={() => act(group, 'Группа создана')}>Создать группу</button></div>
+      {gs.length > 0 && <div className="mu" style={{marginTop: 8}}>Код для учеников: {gs.map((g, i) => <span key={g.id}>{i ? ' · ' : ''}{g.name} — <b>{g.code}</b></span>)}</div>}
+      <div className="hr"/>
+      <div className="frm">
+        <label className="fl" style={{flex: '1 1 140px'}}>Группа
+          <select value={f.groupId} onChange={e => setF({...f, groupId: e.target.value})}><option value="">Выберите</option>{gs.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
+        <label className="fl" style={{flex: '2 1 230px'}}>Тема
+          <select value={f.topicId} onChange={e => setF({...f, topicId: e.target.value})}>{Object.keys(SETS).map(tp => <option key={tp} value={tp}>{TOPIC_NAMES[tp]}</option>)}</select></label>
+        <label className="fl" style={{flex: '0 1 165px'}}>Срок сдачи
+          <input type="date" value={f.due} onChange={e => setF({...f, due: e.target.value})}/></label>
+        <label className="fl" style={{flex: '0 1 150px'}}>Режим
+          <select value={f.mode} onChange={e => setF({...f, mode: e.target.value})}><option value="training">Тренировка</option><option value="control">Контрольный</option></select></label>
+        <label className="fl" style={{flex: '0 0 92px'}}>Попыток
+          <input type="number" min={1} max={5} value={f.tries} onChange={e => setF({...f, tries: +e.target.value})}/></label>
+        <button onClick={() => act(assign, 'Назначено')}>Назначить</button></div></div>
+    <h3>Работы{at.length ? <span className="mu" style={{fontWeight: 400}}> · всего {at.length}, не проверено {at.filter(x => x.score == null).length}</span> : null}</h3>
+    {!at.length && <div className="mu">Сданных работ пока нет.</div>}
+    {at.map(t => <div key={t.id} style={{...card, margin: '6px 0', padding: '10px 14px'}}>
+      <div className="bar"><div>{t.studentName} · попытка {t.n} <span className={'tag ' + (t.status === 'Проверено' ? 'ok' : t.status === 'На доработке' ? 'w' : '')}>{t.status}</span></div>
+        <div><b>{t.score != null ? `${t.score}/${t.max}` : '—'}</b> <button className="s xs" onClick={() => setWop({...wop, [t.id]: !wop[t.id]})}>{wop[t.id] ? 'Свернуть' : 'Открыть'}</button></div></div>
+      {wop[t.id] && <>
+        <div><button className="s xs" onClick={() => toggle(t)}>{det[t.id] ? 'Скрыть ответы' : '👁 Посмотреть ответы'}</button></div>
+        {det[t.id] && <AnswerSheet t={t} qs={det[t.id].qs} ks={det[t.id].ks}/>}
+        <textarea placeholder="Комментарий" value={cm[t.id] || ''} onChange={e => setCm({...cm, [t.id]: e.target.value})}/>
+        <button onClick={() => act(() => review(t, false), 'Проверено')}>Посчитать балл и отметить «Проверено»</button> <button className="s" onClick={() => act(() => review(t, true), 'На доработку')}>На доработку</button></>}</div>)}
+    <h3>Настройка и аналитика</h3>
     <div style={card}>
       <div className="bar"><b>Темы для назначения группе</b>
         <button className="s xs" onClick={openTopics}>{tpOpen ? 'Свернуть' : `Открыть · ${Object.keys(SETS).length} тем`}</button></div>
@@ -317,21 +349,7 @@ function Teacher({uid}: any) {
     <BankAdmin/>
     <BankResults/>
     <TeacherAnalytics uid={uid}/>
-    <div style={card}><input placeholder="Название группы" value={name} onChange={e => setName(e.target.value)}/><button onClick={() => act(group, 'Группа создана')}>Создать группу</button>{gs.map(g => <div key={g.id}>{g.name}: код <b>{g.code}</b></div>)}</div>
-    <div style={card}><select value={f.groupId} onChange={e => setF({...f, groupId: e.target.value})}><option value="">Группа</option>{gs.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
-      <select value={f.topicId} onChange={e => setF({...f, topicId: e.target.value})}>{Object.keys(SETS).map(tp => <option key={tp} value={tp}>{TOPIC_NAMES[tp]}</option>)}</select>
-      <input type="date" value={f.due} onChange={e => setF({...f, due: e.target.value})}/><select value={f.mode} onChange={e => setF({...f, mode: e.target.value})}><option value="training">Тренировка</option><option value="control">Контрольный</option></select>
-      <input type="number" min={1} max={5} value={f.tries} onChange={e => setF({...f, tries: +e.target.value})}/><button onClick={() => act(assign, 'Назначено')}>Назначить</button></div>
-    <h3>Работы{at.length ? <span className="mu" style={{fontWeight: 400}}> · всего {at.length}, не проверено {at.filter(x => x.score == null).length}</span> : null}</h3>
-    {!at.length && <div className="mu">Сданных работ пока нет.</div>}
-    {at.map(t => <div key={t.id} style={{...card, margin: '6px 0', padding: '10px 14px'}}>
-      <div className="bar"><div>{t.studentName} · попытка {t.n} <span className={'tag ' + (t.status === 'Проверено' ? 'ok' : t.status === 'На доработке' ? 'w' : '')}>{t.status}</span></div>
-        <div><b>{t.score != null ? `${t.score}/${t.max}` : '—'}</b> <button className="s xs" onClick={() => setWop({...wop, [t.id]: !wop[t.id]})}>{wop[t.id] ? 'Свернуть' : 'Открыть'}</button></div></div>
-      {wop[t.id] && <>
-        <div><button className="s xs" onClick={() => toggle(t)}>{det[t.id] ? 'Скрыть ответы' : '👁 Посмотреть ответы'}</button></div>
-        {det[t.id] && <AnswerSheet t={t} qs={det[t.id].qs} ks={det[t.id].ks}/>}
-        <textarea placeholder="Комментарий" value={cm[t.id] || ''} onChange={e => setCm({...cm, [t.id]: e.target.value})}/>
-        <button onClick={() => act(() => review(t, false), 'Проверено')}>Посчитать балл и отметить «Проверено»</button> <button className="s" onClick={() => act(() => review(t, true), 'На доработку')}>На доработку</button></>}</div>)}</div>;
+    </div>;
 }
 
 function AnswerSheet({t, qs, ks}: any) {
@@ -351,7 +369,8 @@ function BankResults() {
       const k: any = {}; (await getDocs(query(collection(db, 'keys'), where('topicId', '==', 'bank')))).docs.forEach(d => { k[d.id] = d.data(); }); setKeys(k);
     } catch (e) { setErr(msgOf(e) + (msgOf(e).startsWith('Нет доступа') ? ': обновите правила Firebase (npx firebase-tools deploy --only firestore --project biobagdar)' : '')); }
   };
-  return <div style={card}><b>📊 Результаты олимпиадных вариантов</b> <button onClick={() => { if (!open) load(); setOpen(!open); }}>{open ? 'Свернуть' : 'Открыть'}</button>
+  return <div style={card}><div className="bar"><b>📊 Результаты олимпиадных вариантов</b>
+    <button className="s xs" onClick={() => { if (!open) load(); setOpen(!open); }}>{open ? 'Свернуть' : 'Открыть'}</button></div>
     {open && <>{err && <div style={{color: '#c2410c'}}>{err}</div>}<button className="s" onClick={load}>Обновить</button>
       <div className="mu">Баллы считаются в браузере ученика по подтверждённым ключам и сохраняются при сдаче варианта.</div>
       <BankAttemptsList list={list} qsOf={(s: string, n: number) => itemsOf(s as any, n)} keyOfFor={() => (q: any) => ({answer: keys[q.id]?.answer ?? q.answer, expl: q.expl})} empty="Пока никто не сдавал варианты."/></>}</div>;
