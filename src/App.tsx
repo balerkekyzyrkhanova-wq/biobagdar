@@ -247,7 +247,7 @@ function BankAdmin() {
 }
 
 function Teacher({uid}: any) {
-  const [gs, setGs] = useState<any[]>([]), [as, setAs] = useState<any[]>([]), [at, setAt] = useState<any[]>([]), [name, setName] = useState(''), [f, setF] = useState<any>({groupId: '', topicId: 'xylem', due: '', mode: 'training', tries: 2}), [cm, setCm] = useState<any>({}), [msg, setMsg] = useState(''), [det, setDet] = useState<any>({}), [tpOpen, setTpOpen] = useState(false), [kst, setKst] = useState<any>(null);
+  const [gs, setGs] = useState<any[]>([]), [as, setAs] = useState<any[]>([]), [at, setAt] = useState<any[]>([]), [name, setName] = useState(''), [f, setF] = useState<any>({groupId: '', topicId: 'xylem', due: '', mode: 'training', tries: 2}), [cm, setCm] = useState<any>({}), [msg, setMsg] = useState(''), [det, setDet] = useState<any>({}), [tpOpen, setTpOpen] = useState(false), [kst, setKst] = useState<any>(null), [wop, setWop] = useState<any>({});
   const toggle = async (t: any) => {
     if (det[t.id]) { const d = {...det}; delete d[t.id]; return setDet(d); }
     try {
@@ -322,11 +322,16 @@ function Teacher({uid}: any) {
       <select value={f.topicId} onChange={e => setF({...f, topicId: e.target.value})}>{Object.keys(SETS).map(tp => <option key={tp} value={tp}>{TOPIC_NAMES[tp]}</option>)}</select>
       <input type="date" value={f.due} onChange={e => setF({...f, due: e.target.value})}/><select value={f.mode} onChange={e => setF({...f, mode: e.target.value})}><option value="training">Тренировка</option><option value="control">Контрольный</option></select>
       <input type="number" min={1} max={5} value={f.tries} onChange={e => setF({...f, tries: +e.target.value})}/><button onClick={() => act(assign, 'Назначено')}>Назначить</button></div>
-    <h3>Работы</h3>{at.map(t => <div key={t.id} style={card}>{t.studentName} · попытка {t.n} · {t.status} · {t.score != null ? `${t.score}/${t.max}` : 'балл ещё не посчитан'}
-      <div><button className="s" onClick={() => toggle(t)}>{det[t.id] ? 'Скрыть ответы' : '👁 Посмотреть ответы'}</button></div>
-      {det[t.id] && <AnswerSheet t={t} qs={det[t.id].qs} ks={det[t.id].ks}/>}
-      <textarea placeholder="Комментарий" value={cm[t.id] || ''} onChange={e => setCm({...cm, [t.id]: e.target.value})}/>
-      <button onClick={() => act(() => review(t, false), 'Проверено')}>Посчитать балл и отметить «Проверено»</button> <button onClick={() => act(() => review(t, true), 'Назначена доработка')}>На доработку</button></div>)}</div>;
+    <h3>Работы{at.length ? <span className="mu" style={{fontWeight: 400}}> · всего {at.length}, не проверено {at.filter(x => x.score == null).length}</span> : null}</h3>
+    {!at.length && <div className="mu">Сданных работ пока нет.</div>}
+    {at.map(t => <div key={t.id} style={{...card, margin: '6px 0', padding: '10px 14px'}}>
+      <div className="bar"><div>{t.studentName} · попытка {t.n} <span className={'tag ' + (t.status === 'Проверено' ? 'ok' : t.status === 'На доработке' ? 'w' : '')}>{t.status}</span></div>
+        <div><b>{t.score != null ? `${t.score}/${t.max}` : '—'}</b> <button className="s xs" onClick={() => setWop({...wop, [t.id]: !wop[t.id]})}>{wop[t.id] ? 'Свернуть' : 'Открыть'}</button></div></div>
+      {wop[t.id] && <>
+        <div><button className="s xs" onClick={() => toggle(t)}>{det[t.id] ? 'Скрыть ответы' : '👁 Посмотреть ответы'}</button></div>
+        {det[t.id] && <AnswerSheet t={t} qs={det[t.id].qs} ks={det[t.id].ks}/>}
+        <textarea placeholder="Комментарий" value={cm[t.id] || ''} onChange={e => setCm({...cm, [t.id]: e.target.value})}/>
+        <button onClick={() => act(() => review(t, false), 'Проверено')}>Посчитать балл и отметить «Проверено»</button> <button className="s" onClick={() => act(() => review(t, true), 'На доработку')}>На доработку</button></>}</div>)}</div>;
 }
 
 function AnswerSheet({t, qs, ks}: any) {
