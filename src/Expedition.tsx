@@ -95,11 +95,13 @@ const Flourish = () => <svg className="fl" viewBox="0 0 170 12" aria-hidden="tru
 export function Banner({onGo}: {onGo?: () => void}) {
   return <section className="hb">
     <svg className="orn l" viewBox="0 0 150 400" aria-hidden="true"><path d="M75 400C75 300 20 250 20 160S75 40 75 0" fill="none" stroke="var(--g)" strokeWidth="2"/>{[70, 140, 210, 280].map(y => <g key={y}><path d={`M72 ${y}c-26-10-40-2-46 10 18 6 36 2 46-10z`} fill="var(--g)"/><path d={`M78 ${y + 34}c26-10 40-2 46 10-18 6-36 2-46-10z`} fill="var(--g)"/></g>)}</svg>
-    <svg className="orn r" viewBox="0 0 150 400" aria-hidden="true"><path d="M75 400C75 300 20 250 20 160S75 40 75 0" fill="none" stroke="var(--g)" strokeWidth="2"/>{[40, 110, 180, 250, 320].map(y => <g key={y}><circle cx="42" cy={y} r="7" fill="none" stroke="var(--g)" strokeWidth="1.6"/><path d={`M49 ${y}h22`} stroke="var(--g)" strokeWidth="1.6"/></g>)}</svg>
-    <h1>Биологическая<br/>экспедиция</h1>
-    <Flourish/>
-    <p>Пять станций, 22 темы и объёмные модели — от клетки до экосистем Казахстана. Плюс тренажёр районного и областного этапов.</p>
-    {onGo && <button className="cta" onClick={onGo}>Продолжить →</button>}</section>;
+    <div className="txt">
+      <h1>Биологическая<br/>экспедиция</h1>
+      <Flourish/>
+      <p>Пять станций, 22 темы и объёмные модели — от клетки до экосистем Казахстана. Плюс тренажёр районного и областного этапов.</p>
+      {onGo && <button className="cta" onClick={onGo}>Продолжить →</button>}</div>
+    <figure className="pic"><img src="img/hero.jpg" alt="Полевой дневник: папоротник, карта Казахстана и компас" onError={e => { const f = (e.currentTarget as HTMLImageElement).closest('figure'); if (f) (f as HTMLElement).style.display = 'none'; }}/></figure>
+  </section>;
 }
 
 export function Profile({prof, setProf}: any) {
@@ -142,11 +144,13 @@ export const stationOf = (id: string) => STATIONS.findIndex(s => s.topics.some(t
 
 export function StationMap({onStation, onTrainer}: any) {
   const seen = seenTopics();
+  const [noPic, setNoPic] = useState<Record<number, boolean>>({});
   return <><div className="sect"><h2>Станции</h2></div><div className="grid">{STN.map((s, i) => { const st = STATIONS[i];
     const tot = st ? st.topics.length : 0, done = st ? st.topics.filter(t => seen.includes(t.id)).length : 0;
     const pct = tot ? Math.round(done / tot * 100) : 0;
     return <div key={s[1]} className="card st on" style={{'--sc': s[2]} as any}>
-      <div className="band"><img src={`img/st${i + 1}.jpg`} alt="" onError={e => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}/><div className="ic" aria-hidden="true">{s[0]}</div></div>
+      <div className="band">{noPic[i] ? <div className="ic" aria-hidden="true">{s[0]}</div>
+        : <img src={`img/st${i + 1}.jpg`} alt="" onError={() => setNoPic(n => ({...n, [i]: true}))}/>}</div>
       <div className="bd"><b>{s[1]}</b>
         {st ? <><div className="mu">{st.desc}</div>
           <div className="prg"><div className="tr"><div className="fi" style={{width: pct + '%'}}/></div><span>{pct} %</span></div>

@@ -45,13 +45,16 @@ details{margin-top:6px}summary{cursor:pointer;color:var(--g);font-weight:600}
 .top .out{margin:0;flex:0 0 auto;min-height:32px;padding:4px 14px;font-size:.86rem;background:transparent;color:#F3EFE2;border:1px solid rgba(243,239,226,.45)}
 .top .out:hover{background:rgba(243,239,226,.12);filter:none}
 /* баннер экспедиции */
-.hb{position:relative;overflow:hidden;background:var(--card);border-bottom:1px solid var(--bd);margin:0 -14px 0;padding:26px 20px 28px;text-align:center}
+.hb{position:relative;overflow:hidden;background:var(--card);border-bottom:1px solid var(--bd);margin:0 -14px 0;padding:26px 20px 28px;display:flex;align-items:center;gap:30px}
+.hb .txt{flex:1 1 330px;min-width:0;text-align:left;position:relative;z-index:1}
+.hb .pic{flex:1 1 440px;margin:0;border-radius:14px;overflow:hidden;box-shadow:0 4px 16px rgba(22,48,31,.14);max-width:540px}
+.hb .pic img{display:block;width:100%;height:auto}
 .hb h1{font-size:clamp(1.8rem,4.4vw,2.6rem);margin:0;color:var(--g);line-height:1.06}
-.hb .fl{display:block;width:150px;height:11px;margin:11px auto 0;opacity:.45}
-.hb p{margin:10px auto 0;max-width:46ch;color:var(--mu);font-size:.95rem}
+.hb .fl{display:block;width:150px;height:11px;margin:11px 0 0;opacity:.45}
+.hb p{margin:10px 0 0;max-width:44ch;color:var(--mu);font-size:.95rem}
 .hb .cta{margin-top:16px;min-height:42px;padding:10px 24px;font-size:.96rem}
 .hb .orn{position:absolute;top:0;bottom:0;width:150px;opacity:.14;pointer-events:none}
-.hb .orn.l{left:-10px}.hb .orn.r{right:-10px;transform:scaleX(-1)}
+.hb .orn.l{left:-14px}
 /* заголовок раздела */
 .sect{display:flex;align-items:center;gap:16px;margin:26px 0 14px}
 .sect:before,.sect:after{content:"";flex:1;height:1px;background:var(--line)}
@@ -127,7 +130,7 @@ img,svg,canvas{max-width:100%}
  .st b{font-size:1rem;line-height:1.2}.st .mu{font-size:.8rem;line-height:1.35}.st button{padding:8px 12px;font-size:.86rem;min-height:40px}
  .card{padding:13px;border-radius:12px}
  .top{padding:0 14px;min-height:52px}.top .brand{font-size:1.05rem}
- .hb{padding:24px 16px 26px}.hb p{font-size:.92rem}
+ .hb{padding:20px 16px 22px;flex-direction:column;gap:18px}.hb .txt{text-align:center;flex:1 1 auto}.hb .fl{margin:11px auto 0}.hb p{font-size:.92rem;margin-left:auto;margin-right:auto}.hb .pic{flex:1 1 auto;width:100%;max-width:none}.hb .orn{display:none}
  .owl{gap:8px}.owl svg{width:44px;height:44px}
  button{min-height:48px}
  table{font-size:.82rem}
