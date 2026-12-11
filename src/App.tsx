@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut} from 'firebase/auth';
+import {onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut} from 'firebase/auth';
 import {collection, doc, getDoc, getDocs, query, where, orderBy, setDoc, addDoc, updateDoc, writeBatch, serverTimestamp, increment, Timestamp} from 'firebase/firestore';
 import {auth, db, configured} from './firebase';
 import xylem from '../content/xylem.json';
@@ -30,7 +30,19 @@ import {Results, badgesOf} from './Results';
 import {Owl, Hero, Banner, Profile, StationMap, StationPage, TopicView, stationOf, OWL, useProfile, markSeen} from './Expedition';
 
 const card: any = {border: '1px solid var(--bd)', borderRadius: 14, padding: 14, margin: '10px 0', background: 'var(--card)'};
-const msgOf = (e: any) => (e?.code === 'permission-denied' ? 'Нет доступа, либо срок или число попыток исчерпаны' : e?.message || 'Ошибка');
+const AUTH_RU: Record<string, string> = {
+  'auth/invalid-credential': 'Неверная почта или пароль. Проверьте раскладку клавиатуры и заглавные буквы.',
+  'auth/wrong-password': 'Неверная почта или пароль. Проверьте раскладку клавиатуры и заглавные буквы.',
+  'auth/user-not-found': 'Такой почты нет. Проверьте адрес или зарегистрируйтесь заново.',
+  'auth/invalid-email': 'Почта написана с ошибкой.',
+  'auth/missing-password': 'Введите пароль.',
+  'auth/email-already-in-use': 'На эту почту уже есть аккаунт. Нажмите «Уже есть аккаунт» и войдите.',
+  'auth/weak-password': 'Пароль должен быть не короче 6 символов.',
+  'auth/too-many-requests': 'Слишком много попыток. Подождите несколько минут и попробуйте снова.',
+  'auth/network-request-failed': 'Нет связи с интернетом. Проверьте подключение.',
+};
+const msgOf = (e: any) => (e?.code === 'permission-denied' ? 'Нет доступа, либо срок или число попыток исчерпаны'
+  : AUTH_RU[e?.code] || e?.message || 'Ошибка');
 const mk = (arr: any[]) => arr.map(d => ({id: d.id, ...d.data()}));
 
 export default function App() {
@@ -50,22 +62,34 @@ export default function App() {
 }
 
 function Auth() {
-  const [em, setEm] = useState(''), [pw, setPw] = useState(''), [name, setName] = useState(''), [cls, setCls] = useState(''), [reg, setReg] = useState(false), [err, setErr] = useState('');
+  const [em, setEm] = useState(''), [pw, setPw] = useState(''), [name, setName] = useState(''), [cls, setCls] = useState(''), [reg, setReg] = useState(false), [err, setErr] = useState(''), [ok, setOk] = useState('');
+  const mail = () => em.trim().toLowerCase();
   const go = async () => {
-    setErr('');
+    setErr(''); setOk('');
     try {
       if (reg) {
         if (!name.trim() || !cls.trim()) return setErr('Укажите имя, фамилию и класс');
-        const c = await createUserWithEmailAndPassword(auth, em, pw);
+        const c = await createUserWithEmailAndPassword(auth, mail(), pw);
         await setDoc(doc(db, 'users', c.user.uid), {name: name.trim(), cls: cls.trim()});
-      } else await signInWithEmailAndPassword(auth, em, pw);
+      } else await signInWithEmailAndPassword(auth, mail(), pw);
     } catch (e) { setErr(msgOf(e)); }
+  };
+  const reset = async () => {
+    setErr(''); setOk('');
+    if (!mail()) return setErr('Сначала впишите почту, на которую придёт письмо.');
+    try { await sendPasswordResetEmail(auth, mail()); setOk('Письмо отправлено на ' + mail() + '. Откройте его и задайте новый пароль. Если письма нет — посмотрите в папке «Спам».'); }
+    catch (e) { setErr(msgOf(e)); }
   };
   return <div style={card}><h2>{reg ? 'Регистрация ученика' : 'Вход'}</h2>
     {reg && <><input placeholder="Имя и фамилия" value={name} onChange={e => setName(e.target.value)}/><input placeholder="Класс" value={cls} onChange={e => setCls(e.target.value)}/></>}
-    <input placeholder="Email" value={em} onChange={e => setEm(e.target.value)}/><input type="password" placeholder="Пароль (от 6 символов)" value={pw} onChange={e => setPw(e.target.value)}/>
-    <button onClick={go}>{reg ? 'Создать учётную запись' : 'Войти'}</button> <button onClick={() => setReg(!reg)}>{reg ? 'Уже есть аккаунт' : 'Я новый ученик'}</button>
-    <div style={{color: '#c2410c'}}>{err}</div><div>Роль учителя выдаёт владелец проекта, самостоятельно её выбрать нельзя.</div></div>;
+    <input placeholder="Email" type="email" autoComplete="username" value={em} onChange={e => setEm(e.target.value)}/>
+    <input type="password" autoComplete={reg ? 'new-password' : 'current-password'} placeholder="Пароль (от 6 символов)" value={pw} onChange={e => setPw(e.target.value)}
+      onKeyDown={e => { if (e.key === 'Enter') go(); }}/>
+    <div><button onClick={go}>{reg ? 'Создать учётную запись' : 'Войти'}</button> <button className="s" onClick={() => { setReg(!reg); setErr(''); setOk(''); }}>{reg ? 'Уже есть аккаунт' : 'Я новый ученик'}</button></div>
+    {!reg && <button className="s xs" onClick={reset}>Забыли пароль?</button>}
+    {err && <div className="warn" style={{marginTop: 8}}>{err}</div>}
+    {ok && <div className="note" style={{marginTop: 8}}>{ok}</div>}
+    <div className="mu" style={{marginTop: 10}}>Роль учителя выдаёт владелец проекта, самостоятельно её выбрать нельзя.</div></div>;
 }
 
 export function Nav({view, set}: any) {
