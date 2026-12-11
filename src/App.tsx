@@ -44,6 +44,8 @@ const AUTH_RU: Record<string, string> = {
 const msgOf = (e: any) => (e?.code === 'permission-denied' ? 'Нет доступа, либо срок или число попыток исчерпаны'
   : AUTH_RU[e?.code] || e?.message || 'Ошибка');
 const mk = (arr: any[]) => arr.map(d => ({id: d.id, ...d.data()}));
+// сегодняшняя дата по времени Казахстана (UTC+5), в формате 2026-12-11
+const today = () => new Date(Date.now() + 5 * 3600000).toISOString().slice(0, 10);
 
 export default function App() {
   const [u, setU] = useState<any>(null), [teacher, setT] = useState(false), [prof, setP] = useState<any>(null), [ready, setR] = useState(false);
@@ -134,16 +136,17 @@ function Student({uid, prof, reload}: any) {
   if (showT) return shell(<Trainer uid={uid} prof={prof} onBack={() => { setShowT(false); refresh(); }}/>);
   if (showD) return shell(<Diary uid={uid} as={as} at={at} onBack={() => setShowD(false)}/>);
   const nErr = Object.values(at.reduce((m: any, t: any) => { if (Array.isArray(t.wrong) && (!m[t.assignmentId] || m[t.assignmentId].n < t.n)) m[t.assignmentId] = t; return m; }, {})).reduce((n: number, t: any) => n + t.wrong.length, 0);
+  const live = as.filter((a: any) => !a.due || a.due >= today());   // просроченные задания остаются только в «Моих результатах»
   return shell(<div><Banner onGo={() => { const el = document.querySelector('.sect'); el ? el.scrollIntoView({behavior: 'smooth', block: 'start'}) : window.scrollTo(0, 400); }}/>
     <h2><span style={{fontSize: '1.6rem'}}>{pf.av}</span> <span style={{color: pf.col}}>{prof.name}</span>, {prof.cls}</h2>
     <Owl text={OWL.home}/>
     <div className="card bar"><span>🏅 Значков: {badgesOf(at).filter(b => b.ok).length} из 4</span><button onClick={() => setShowR(true)}>📊 Мои результаты</button></div>
-    {as.length > 0 && <h2>Задания от учителя</h2>}
-    {as.map(a => { const mine = at.filter(t => t.assignmentId === a.id).sort((x, y) => x.n - y.n); return <div key={a.id} style={card}>
+    {live.length > 0 && <h2>Задания от учителя</h2>}
+    {live.map(a => { const mine = at.filter(t => t.assignmentId === a.id).sort((x, y) => x.n - y.n); return <div key={a.id} style={card}>
       <b>Тема: {TOPIC_NAMES[a.topicId] || a.topicId}</b> · {a.mode === 'control' ? 'контрольный' : 'тренировка'} · срок: {a.due || '—'} · попыток {mine.length}/{a.tries}
       <div><button disabled={mine.length >= a.tries} onClick={() => setW(a)}>{mine.length ? 'Новая попытка' : 'Начать'}</button></div>
       {mine.map(t => <div key={t.id}>Попытка {t.n}: {t.status}{t.score != null ? ` · ${t.score}/${t.max}` : ' · результат появится после проверки учителем'}{t.comments.map((c: string, i: number) => <div key={i}>💬 {c}</div>)}</div>)}</div>; })}
-    {!as.length && <div style={card}>Заданий от учителя пока нет. Ты можешь изучать готовую тему на карте.</div>}
+    {!live.length && <div style={card}>{as.length ? 'Активных заданий нет — срок прошёл. Прошлые задания и оценки — в разделе «Мои результаты».' : 'Заданий от учителя пока нет. Ты можешь изучать готовую тему на карте.'}</div>}
     <StationMap onStation={(i: number) => go('st:' + i)} onTrainer={() => setShowT(true)}/>
     <Profile prof={pf} setProf={setPf}/>
     {nErr > 0 && <div className="warn">Вопросов для разбора в дневнике ошибок: {nErr}</div>}</div>);
